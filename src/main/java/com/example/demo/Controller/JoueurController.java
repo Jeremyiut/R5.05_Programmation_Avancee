@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -37,6 +38,9 @@ public class JoueurController {
 
     @PostMapping
     public Joueur create(@RequestBody Joueur joueur) {
+        if (joueur.getActif() == null) {
+            joueur.setActif(true);
+        }
         return joueurRepository.save(joueur);
     }
 
@@ -44,6 +48,18 @@ public class JoueurController {
     @PutMapping("/{id}")
     public Joueur update(@PathVariable Long id, @RequestBody Joueur updated) {
         Joueur joueur = trouver(id);
+
+        List<String> manquants = new ArrayList<>();
+        if (updated.getNom() == null || updated.getNom().isBlank()) manquants.add("nom");
+        if (updated.getPrenom() == null || updated.getPrenom().isBlank()) manquants.add("prenom");
+        if (updated.getPoste() == null || updated.getPoste().isBlank()) manquants.add("poste");
+        if (updated.getNumero() == null) manquants.add("numero");
+        if (updated.getActif() == null) manquants.add("actif");
+        if (!manquants.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Un PUT remplace tout le joueur, champs obligatoires manquants : " + String.join(", ", manquants));
+        }
+
         joueur.setNom(updated.getNom());
         joueur.setPrenom(updated.getPrenom());
         joueur.setPoste(updated.getPoste());

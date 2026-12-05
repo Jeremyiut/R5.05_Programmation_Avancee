@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -50,6 +51,15 @@ public class MatchController {
     public Match update(@PathVariable Long id, @RequestBody Match updated) {
         Match match = trouver(id);
         exigerMatchAVenir(match);
+
+        List<String> manquants = new ArrayList<>();
+        if (updated.getDateMatch() == null) manquants.add("dateMatch");
+        if (updated.getAdversaire() == null || updated.getAdversaire().isBlank()) manquants.add("adversaire");
+        if (updated.getLieu() == null || updated.getLieu().isBlank()) manquants.add("lieu");
+        if (!manquants.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Un PUT remplace tout le match, champs obligatoires manquants : " + String.join(", ", manquants));
+        }
         exigerDateFuture(updated.getDateMatch());
 
         match.setDateMatch(updated.getDateMatch());

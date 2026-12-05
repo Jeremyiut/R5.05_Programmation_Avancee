@@ -13,7 +13,7 @@ public class Joueur {
     private String prenom;
     private String poste;
     private Integer numero;
-    private Boolean actif = true;
+    private Boolean actif;
 
     // Getters et setters
     public Long getId() { return id; }

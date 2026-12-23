@@ -1,5 +1,4 @@
 package com.example.demo.Security;
-
 import com.example.demo.Model.Equipe;
 import com.example.demo.Model.Utilisateur;
 import com.example.demo.Repository.UtilisateurRepository;
@@ -23,5 +22,12 @@ public class AccesEquipe {
                 .map(Utilisateur::getEquipe)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "Accès réservé à un entraîneur disposant d'une équipe"));
+    }
+
+    public void verifier(Equipe equipe) {
+        if (!monEquipe().getId().equals(equipe.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Accès refusé : cette ressource appartient à une autre équipe");
+        }
     }
 }

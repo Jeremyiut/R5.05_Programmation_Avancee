@@ -2,8 +2,11 @@ package com.example.demo.Controller;
 
 import com.example.demo.Model.Match;
 import com.example.demo.Repository.MatchRepository;
+import com.example.demo.Repository.SelectionRepository;
 import com.example.demo.Security.AccesEquipe;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -13,25 +16,31 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/matchs")
+@PreAuthorize("hasRole('ENTRAINEUR')")
 public class MatchController {
 
-    // Corps attendu pour la saisie du résultat
     public record ResultatRequest(Integer scoreEquipe, Integer scoreAdversaire) {}
-    
+
     private final MatchRepository matchRepository;
+    private final SelectionRepository selectionRepository;
     private final AccesEquipe accesEquipe;
 
-    public MatchController(MatchRepository matchRepository, AccesEquipe accesEquipe) {
+    public MatchController(MatchRepository matchRepository, SelectionRepository selectionRepository,
+                           AccesEquipe accesEquipe) {
         this.matchRepository = matchRepository;
+        this.selectionRepository = selectionRepository;
         this.accesEquipe = accesEquipe;
     }
 
+    // Calendrier : toutes les équipes, ou une seule avec ?equipeId=
     @GetMapping
-    public List<Match> getAll() {
-        return matchRepository.findAll();
+    @PreAuthorize("hasAnyRole('JOUEUR', 'ENTRAINEUR')")
+    public List<Match> getAll(@RequestParam(required = false) Long equipeId) {
+        return equipeId == null ? matchRepository.findAll() : matchRepository.findByEquipeId(equipeId);
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('JOUEUR', 'ENTRAINEUR')")
     public Match getById(@PathVariable Long id) {
         return trouver(id);
     }
@@ -41,7 +50,6 @@ public class MatchController {
         if (match.getDateMatch() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La date du match est obligatoire");
         }
-        // Un match à venir ne peut pas avoir de score
         boolean aUnScore = match.getScoreEquipe() != null || match.getScoreAdversaire() != null;
         if (aUnScore && !dejaJoue(match)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un match à venir ne peut pas avoir de résultat");
@@ -51,10 +59,9 @@ public class MatchController {
         return matchRepository.save(match);
     }
 
-    // PUT : remplacement des infos (les scores éventuels du JSON sont ignorés, cf. /resultat)
     @PutMapping("/{id}")
     public Match update(@PathVariable Long id, @RequestBody Match updated) {
-        Match match = trouver(id);
+        Match match = trouverLeMien(id);
         exigerMatchAVenir(match);
 
         List<String> manquants = new ArrayList<>();
@@ -73,10 +80,9 @@ public class MatchController {
         return matchRepository.save(match);
     }
 
-    // PATCH : modification partielle des infos (scores ignorés)
     @PatchMapping("/{id}")
     public Match patch(@PathVariable Long id, @RequestBody Match partial) {
-        Match match = trouver(id);
+        Match match = trouverLeMien(id);
         exigerMatchAVenir(match);
 
         if (partial.getDateMatch() != null) {
@@ -88,10 +94,9 @@ public class MatchController {
         return matchRepository.save(match);
     }
 
-    // Saisie (ou correction) du résultat d'un match déjà joué
     @PutMapping("/{id}/resultat")
     public Match saisirResultat(@PathVariable Long id, @RequestBody ResultatRequest resultat) {
-        Match match = trouver(id);
+        Match match = trouverLeMien(id);
         if (!dejaJoue(match)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Le match n'a pas encore eu lieu : impossible de saisir un résultat");
@@ -108,17 +113,24 @@ public class MatchController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     public void delete(@PathVariable Long id) {
-        Match match = trouver(id);
+        Match match = trouverLeMien(id);
         exigerMatchAVenir(match);
+        // La feuille de match part avec le match (sinon la clé étrangère bloque la suppression)
+        selectionRepository.deleteAll(selectionRepository.findByMatchId(id));
         matchRepository.delete(match);
     }
-
-    // Méthodes utilitaires
 
     private Match trouver(Long id) {
         return matchRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Match introuvable"));
+    }
+
+    private Match trouverLeMien(Long id) {
+        Match match = trouver(id);
+        accesEquipe.verifier(match.getEquipe());
+        return match;
     }
 
     private boolean dejaJoue(Match match) {

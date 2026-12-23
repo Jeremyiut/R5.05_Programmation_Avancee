@@ -6,6 +6,8 @@ import com.example.demo.Repository.JoueurRepository;
 import com.example.demo.Repository.SelectionRepository;
 import com.example.demo.Security.AccesEquipe;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -14,6 +16,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/joueurs")
+@PreAuthorize("hasRole('ENTRAINEUR')")
 public class JoueurController {
 
     private final JoueurRepository joueurRepository;
@@ -21,8 +24,8 @@ public class JoueurController {
     private final CommentaireRepository commentaireRepository;
     private final AccesEquipe accesEquipe;
 
-
-    public JoueurController(JoueurRepository joueurRepository, SelectionRepository selectionRepository, CommentaireRepository commentaireRepository, AccesEquipe accesEquipe) {
+    public JoueurController(JoueurRepository joueurRepository, SelectionRepository selectionRepository,
+                            CommentaireRepository commentaireRepository, AccesEquipe accesEquipe) {
         this.joueurRepository = joueurRepository;
         this.selectionRepository = selectionRepository;
         this.commentaireRepository = commentaireRepository;
@@ -31,7 +34,7 @@ public class JoueurController {
 
     @GetMapping
     public List<Joueur> getAll() {
-        return joueurRepository.findAll();
+        return joueurRepository.findByEquipeId(accesEquipe.monEquipe().getId());
     }
 
     @GetMapping("/{id}")
@@ -49,7 +52,6 @@ public class JoueurController {
         return joueurRepository.save(joueur);
     }
 
-    // PUT : remplacement complet
     @PutMapping("/{id}")
     public Joueur update(@PathVariable Long id, @RequestBody Joueur updated) {
         Joueur joueur = trouver(id);
@@ -73,7 +75,6 @@ public class JoueurController {
         return joueurRepository.save(joueur);
     }
 
-    // PATCH : modification partielle
     @PatchMapping("/{id}")
     public Joueur patch(@PathVariable Long id, @RequestBody Joueur partial) {
         Joueur joueur = trouver(id);
@@ -87,19 +88,22 @@ public class JoueurController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     public void delete(@PathVariable Long id) {
         Joueur joueur = trouver(id);
         if (selectionRepository.existsByJoueurId(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Impossible de supprimer ce joueur : il a déjà participé à un match");
         }
-        // Suppression de tous les commentaires assignés au joueur
         commentaireRepository.deleteAll(commentaireRepository.findByJoueurIdOrderByIdDesc(id));
         joueurRepository.delete(joueur);
     }
 
+    // Trouve le joueur ET vérifie qu'il est dans mon équipe
     private Joueur trouver(Long id) {
-        return joueurRepository.findById(id)
+        Joueur joueur = joueurRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Joueur introuvable"));
+        accesEquipe.verifier(joueur.getEquipe());
+        return joueur;
     }
 }

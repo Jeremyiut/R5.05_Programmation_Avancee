@@ -16,6 +16,9 @@ public class Match {
     private String lieu;
     private Integer scoreEquipe;
     private Integer scoreAdversaire;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "equipe_id", nullable = false)
+    private Equipe equipe;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -29,4 +32,6 @@ public class Match {
     public void setScoreEquipe(Integer scoreEquipe) { this.scoreEquipe = scoreEquipe; }
     public Integer getScoreAdversaire() { return scoreAdversaire; }
     public void setScoreAdversaire(Integer scoreAdversaire) { this.scoreAdversaire = scoreAdversaire; }
+    public Equipe getEquipe() { return equipe; }
+    public void setEquipe(Equipe equipe) { this.equipe = equipe; }
 }

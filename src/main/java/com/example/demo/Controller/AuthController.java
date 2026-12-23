@@ -1,7 +1,9 @@
 package com.example.demo.Controller;
 
+import com.example.demo.Model.Equipe;
 import com.example.demo.Model.Role;
 import com.example.demo.Model.Utilisateur;
+import com.example.demo.Repository.EquipeRepository;
 import com.example.demo.Repository.UtilisateurRepository;
 import com.example.demo.Security.JwtDTO;
 import com.example.demo.Security.TokenGenerator;
@@ -12,6 +14,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -22,18 +25,21 @@ import java.util.List;
 @RequestMapping("/auth")
 public class AuthController {
 
-    public record RegisterRequest(String username, String password, String role) {}
-    public record RegisterResponse(Long id, String username, Role role) {} // jamais le mot de passe
+    public record RegisterRequest(String username, String password, String role, String nomEquipe) {}
+    public record RegisterResponse(Long id, String username, Role role, Long equipeId) {}
     public record LoginRequest(String username, String password) {}
 
     private final UtilisateurRepository utilisateurRepository;
+    private final EquipeRepository equipeRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final TokenGenerator tokenGenerator;
 
-    public AuthController(UtilisateurRepository utilisateurRepository, PasswordEncoder passwordEncoder,
-                          AuthenticationManager authenticationManager, TokenGenerator tokenGenerator) {
+    public AuthController(UtilisateurRepository utilisateurRepository, EquipeRepository equipeRepository,
+                          PasswordEncoder passwordEncoder, AuthenticationManager authenticationManager,
+                          TokenGenerator tokenGenerator) {
         this.utilisateurRepository = utilisateurRepository;
+        this.equipeRepository = equipeRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.tokenGenerator = tokenGenerator;
@@ -41,13 +47,13 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     public RegisterResponse register(@RequestBody RegisterRequest request) {
         String username = request.username() == null ? "" : request.username().trim();
         if (username.isEmpty() || username.length() > 50) {
             throw erreur(HttpStatus.BAD_REQUEST, "Le nom d'utilisateur est obligatoire (50 caractères maximum)");
         }
         String password = request.password();
-        // BCrypt ne prend pas plus de 72 octets
         if (password == null || password.length() < 8 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw erreur(HttpStatus.BAD_REQUEST, "Le mot de passe doit faire entre 8 et 72 caractères");
         }
@@ -58,11 +64,25 @@ public class AuthController {
 
         Utilisateur utilisateur = new Utilisateur();
         utilisateur.setUsername(username);
-        utilisateur.setMotDePasse(passwordEncoder.encode(password)); // haché avant stockage
+        utilisateur.setMotDePasse(passwordEncoder.encode(password));
         utilisateur.setRole(role);
+
+        if (role == Role.ENTRAINEUR) {
+            String nomEquipe = request.nomEquipe() == null ? "" : request.nomEquipe().trim();
+            if (nomEquipe.isEmpty() || nomEquipe.length() > 100) {
+                throw erreur(HttpStatus.BAD_REQUEST, "Un entraîneur doit fournir un nomEquipe (100 caractères maximum)");
+            }
+            if (equipeRepository.existsByNom(nomEquipe)) {
+                throw erreur(HttpStatus.CONFLICT, "Ce nom d'équipe est déjà pris");
+            }
+            Equipe equipe = new Equipe();
+            equipe.setNom(nomEquipe);
+            utilisateur.setEquipe(equipeRepository.save(equipe));
+        }
         utilisateurRepository.save(utilisateur);
 
-        return new RegisterResponse(utilisateur.getId(), username, role);
+        Long equipeId = utilisateur.getEquipe() == null ? null : utilisateur.getEquipe().getId();
+        return new RegisterResponse(utilisateur.getId(), username, role, equipeId);
     }
 
     @PostMapping("/login")
@@ -71,13 +91,12 @@ public class AuthController {
             throw erreur(HttpStatus.BAD_REQUEST, "username et password sont obligatoires");
         }
         try {
-            // Spring Security vérifie le mot de passe via R505UserDetailsService + BCrypt
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.username().trim(), request.password()));
 
             List<String> roles = authentication.getAuthorities().stream()
                     .map(GrantedAuthority::getAuthority)
-                    .filter(a -> a.startsWith("ROLE_")) // ignore les autorités techniques
+                    .filter(a -> a.startsWith("ROLE_"))
                     .toList();
 
             return new JwtDTO(tokenGenerator.generateJwtToken(authentication), authentication.getName(), roles);

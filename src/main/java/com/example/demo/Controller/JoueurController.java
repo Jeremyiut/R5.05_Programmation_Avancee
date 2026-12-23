@@ -4,6 +4,7 @@ import com.example.demo.Model.Joueur;
 import com.example.demo.Repository.CommentaireRepository;
 import com.example.demo.Repository.JoueurRepository;
 import com.example.demo.Repository.SelectionRepository;
+import com.example.demo.Security.AccesEquipe;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,12 +19,14 @@ public class JoueurController {
     private final JoueurRepository joueurRepository;
     private final SelectionRepository selectionRepository;
     private final CommentaireRepository commentaireRepository;
+    private final AccesEquipe accesEquipe;
 
 
-    public JoueurController(JoueurRepository joueurRepository, SelectionRepository selectionRepository, CommentaireRepository commentaireRepository) {
+    public JoueurController(JoueurRepository joueurRepository, SelectionRepository selectionRepository, CommentaireRepository commentaireRepository, AccesEquipe accesEquipe) {
         this.joueurRepository = joueurRepository;
         this.selectionRepository = selectionRepository;
         this.commentaireRepository = commentaireRepository;
+        this.accesEquipe = accesEquipe;
     }
 
     @GetMapping
@@ -41,6 +44,8 @@ public class JoueurController {
         if (joueur.getActif() == null) {
             joueur.setActif(true);
         }
+        joueur.setId(null);
+        joueur.setEquipe(accesEquipe.monEquipe());
         return joueurRepository.save(joueur);
     }
 

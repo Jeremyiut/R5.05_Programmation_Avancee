@@ -2,6 +2,7 @@ package com.example.demo.Controller;
 
 import com.example.demo.Model.Match;
 import com.example.demo.Repository.MatchRepository;
+import com.example.demo.Security.AccesEquipe;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -16,11 +17,13 @@ public class MatchController {
 
     // Corps attendu pour la saisie du résultat
     public record ResultatRequest(Integer scoreEquipe, Integer scoreAdversaire) {}
-
+    
     private final MatchRepository matchRepository;
+    private final AccesEquipe accesEquipe;
 
-    public MatchController(MatchRepository matchRepository) {
+    public MatchController(MatchRepository matchRepository, AccesEquipe accesEquipe) {
         this.matchRepository = matchRepository;
+        this.accesEquipe = accesEquipe;
     }
 
     @GetMapping
@@ -43,6 +46,8 @@ public class MatchController {
         if (aUnScore && !dejaJoue(match)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Un match à venir ne peut pas avoir de résultat");
         }
+        match.setId(null);
+        match.setEquipe(accesEquipe.monEquipe());
         return matchRepository.save(match);
     }
 

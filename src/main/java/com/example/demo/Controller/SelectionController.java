@@ -6,8 +6,10 @@ import com.example.demo.Model.Selection;
 import com.example.demo.Repository.JoueurRepository;
 import com.example.demo.Repository.MatchRepository;
 import com.example.demo.Repository.SelectionRepository;
+import com.example.demo.Security.AccesEquipe;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -16,6 +18,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/matchs/{matchId}/selections")
+@PreAuthorize("hasRole('ENTRAINEUR')")
 public class SelectionController {
 
     public record SelectionRequest(Long joueurId, String poste, Boolean titulaire) {}
@@ -24,6 +27,7 @@ public class SelectionController {
     private final SelectionRepository selectionRepository;
     private final MatchRepository matchRepository;
     private final JoueurRepository joueurRepository;
+    private final AccesEquipe accesEquipe;
 
     @Value("${sport.nombre-titulaires}")
     private int nombreTitulairesRequis;
@@ -31,23 +35,23 @@ public class SelectionController {
     @Value("${sport.nombre-remplacants-max}")
     private int nombreRemplacantsMax;
 
-    public SelectionController(SelectionRepository selectionRepository,
-                                MatchRepository matchRepository,
-                                JoueurRepository joueurRepository) {
+    public SelectionController(SelectionRepository selectionRepository, MatchRepository matchRepository,
+                               JoueurRepository joueurRepository, AccesEquipe accesEquipe) {
         this.selectionRepository = selectionRepository;
         this.matchRepository = matchRepository;
         this.joueurRepository = joueurRepository;
+        this.accesEquipe = accesEquipe;
     }
 
     @GetMapping
     public List<Selection> getAll(@PathVariable Long matchId) {
-        trouverMatch(matchId);
+        trouverMonMatch(matchId);
         return selectionRepository.findByMatchId(matchId);
     }
 
     @PostMapping
     public Selection ajouter(@PathVariable Long matchId, @RequestBody SelectionRequest request) {
-        Match match = trouverMatch(matchId);
+        Match match = trouverMonMatch(matchId);
         exigerMatchAVenir(match);
 
         if (request.joueurId() == null || request.poste() == null || request.poste().isBlank()) {
@@ -55,6 +59,7 @@ public class SelectionController {
         }
         Joueur joueur = joueurRepository.findById(request.joueurId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Joueur introuvable"));
+        accesEquipe.verifier(joueur.getEquipe()); // impossible d'aligner le joueur d'une autre équipe
 
         if (!Boolean.TRUE.equals(joueur.getActif())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Seuls les joueurs actifs peuvent être sélectionnés");
@@ -76,7 +81,7 @@ public class SelectionController {
 
     @PutMapping("/{selectionId}")
     public Selection modifier(@PathVariable Long matchId, @PathVariable Long selectionId,
-                            @RequestBody SelectionRequest request) {
+                              @RequestBody SelectionRequest request) {
         Selection selection = trouverSelection(matchId, selectionId);
         exigerMatchAVenir(selection.getMatch());
 
@@ -90,7 +95,7 @@ public class SelectionController {
 
     @PatchMapping("/{selectionId}")
     public Selection modifierPartiellement(@PathVariable Long matchId, @PathVariable Long selectionId,
-                                            @RequestBody SelectionRequest request) {
+                                           @RequestBody SelectionRequest request) {
         Selection selection = trouverSelection(matchId, selectionId);
         exigerMatchAVenir(selection.getMatch());
 
@@ -116,7 +121,7 @@ public class SelectionController {
 
     @PutMapping("/{selectionId}/evaluation")
     public Selection evaluer(@PathVariable Long matchId, @PathVariable Long selectionId,
-                              @RequestBody EvaluationRequest evaluation) {
+                             @RequestBody EvaluationRequest evaluation) {
         Selection selection = trouverSelection(matchId, selectionId);
         if (!dejaJoue(selection.getMatch())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -129,14 +134,15 @@ public class SelectionController {
         return selectionRepository.save(selection);
     }
 
-    // Méthodes utilitaires
-
-    private Match trouverMatch(Long matchId) {
-        return matchRepository.findById(matchId)
+    private Match trouverMonMatch(Long matchId) {
+        Match match = matchRepository.findById(matchId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Match introuvable"));
+        accesEquipe.verifier(match.getEquipe());
+        return match;
     }
 
     private Selection trouverSelection(Long matchId, Long selectionId) {
+        trouverMonMatch(matchId);
         Selection selection = selectionRepository.findById(selectionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sélection introuvable"));
         if (!selection.getMatch().getId().equals(matchId)) {
@@ -156,7 +162,6 @@ public class SelectionController {
         }
     }
 
-    // Ne vérifie le quota que si le statut change
     private void changerStatut(Long matchId, Selection selection, boolean titulaire) {
         if (titulaire == selection.isTitulaire()) {
             return;
@@ -171,11 +176,9 @@ public class SelectionController {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Le nombre de titulaires requis (" + nombreTitulairesRequis + ") est déjà atteint");
             }
-        } else {
-            if (selectionRepository.countByMatchIdAndTitulaireFalse(matchId) >= nombreRemplacantsMax) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Le nombre maximum de remplaçants (" + nombreRemplacantsMax + ") est déjà atteint");
-            }
+        } else if (selectionRepository.countByMatchIdAndTitulaireFalse(matchId) >= nombreRemplacantsMax) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Le nombre maximum de remplaçants (" + nombreRemplacantsMax + ") est déjà atteint");
         }
     }
 }

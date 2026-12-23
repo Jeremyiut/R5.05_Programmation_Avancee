@@ -6,6 +6,8 @@ import com.example.demo.Model.Selection;
 import com.example.demo.Repository.JoueurRepository;
 import com.example.demo.Repository.MatchRepository;
 import com.example.demo.Repository.SelectionRepository;
+import com.example.demo.Security.AccesEquipe;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,6 +18,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/statistiques")
+@PreAuthorize("hasRole('ENTRAINEUR')")
 public class StatistiqueController {
 
     public record StatistiquesEquipe(long matchsJoues, long matchsAvecResultat,
@@ -31,26 +34,27 @@ public class StatistiqueController {
     private final MatchRepository matchRepository;
     private final SelectionRepository selectionRepository;
     private final JoueurRepository joueurRepository;
+    private final AccesEquipe accesEquipe;
 
-    public StatistiqueController(MatchRepository matchRepository,
-                                 SelectionRepository selectionRepository,
-                                 JoueurRepository joueurRepository) {
+    public StatistiqueController(MatchRepository matchRepository, SelectionRepository selectionRepository,
+                                 JoueurRepository joueurRepository, AccesEquipe accesEquipe) {
         this.matchRepository = matchRepository;
         this.selectionRepository = selectionRepository;
         this.joueurRepository = joueurRepository;
+        this.accesEquipe = accesEquipe;
     }
 
     @GetMapping("/matchs")
     public StatistiquesEquipe statistiquesMatchs() {
-        List<Match> matchsJoues = matchRepository
-                .findByDateMatchLessThanEqualOrderByDateMatchAsc(LocalDateTime.now());
+        List<Match> matchsJoues = matchRepository.findByEquipeIdAndDateMatchLessThanEqualOrderByDateMatchAsc(
+                accesEquipe.monEquipe().getId(), LocalDateTime.now());
 
         long victoires = 0;
         long nuls = 0;
         long defaites = 0;
         for (Match match : matchsJoues) {
             if (match.getScoreEquipe() == null || match.getScoreAdversaire() == null) {
-                continue; // match joué mais résultat pas encore saisi : on l'ignore
+                continue;
             }
             if (match.getScoreEquipe() > match.getScoreAdversaire()) {
                 victoires++;
@@ -70,11 +74,13 @@ public class StatistiqueController {
 
     @GetMapping("/joueurs")
     public List<StatistiquesJoueur> statistiquesJoueurs() {
+        Long equipeId = accesEquipe.monEquipe().getId();
         LocalDateTime maintenant = LocalDateTime.now();
-        List<Match> matchsJoues = matchRepository.findByDateMatchLessThanEqualOrderByDateMatchAsc(maintenant);
+        List<Match> matchsJoues = matchRepository
+                .findByEquipeIdAndDateMatchLessThanEqualOrderByDateMatchAsc(equipeId, maintenant);
         List<StatistiquesJoueur> tableau = new ArrayList<>();
 
-        for (Joueur joueur : joueurRepository.findAll()) {
+        for (Joueur joueur : joueurRepository.findByEquipeId(equipeId)) {
             long titularisations = 0;
             long remplacements = 0;
             int sommeNotes = 0;
@@ -82,11 +88,10 @@ public class StatistiqueController {
             long matchsAvecResultat = 0;
             long victoires = 0;
 
-            // On passe en revue toutes les sélections du joueur
             for (Selection selection : selectionRepository.findByJoueurId(joueur.getId())) {
                 Match match = selection.getMatch();
                 if (match.getDateMatch().isAfter(maintenant)) {
-                    continue; // match à venir : rien à compter
+                    continue;
                 }
                 if (selection.isTitulaire()) {
                     titularisations++;
@@ -105,7 +110,6 @@ public class StatistiqueController {
                 }
             }
 
-            // null = "pas de donnée"
             Double moyenne = null;
             if (nombreNotes > 0) {
                 moyenne = Math.round(sommeNotes * 100.0 / nombreNotes) / 100.0;
@@ -115,8 +119,6 @@ public class StatistiqueController {
                 pourcentageVictoires = pourcentage(victoires, matchsAvecResultat);
             }
 
-            // Sélections consécutives : on parcourt les matchs joués du plus ancien au plus récent.
-            // Absent de la feuille = la série repart à 0. À la fin, "serie" = série en cours.
             int serie = 0;
             for (Match match : matchsJoues) {
                 if (selectionRepository.existsByMatchIdAndJoueurId(match.getId(), joueur.getId())) {
@@ -135,7 +137,6 @@ public class StatistiqueController {
         return tableau;
     }
 
-    // Pourcentage arrondi à 1 décimale (0.0 si rien à diviser)
     private double pourcentage(long partie, long total) {
         if (total == 0) {
             return 0.0;

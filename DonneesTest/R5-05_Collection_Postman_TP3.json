@@ -1,0 +1,5013 @@
+{
+  "info": {
+    "name": "R5.05 TP3 - tests complets",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Lancer le script SQL TP3, démarrer l'application, puis Run collection (dossiers dans l'ordre)."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const f = j => new Date(Date.now() + j * 86400000).toISOString().slice(0, 19);",
+          "pm.collectionVariables.set('dateFuture', f(10));",
+          "pm.collectionVariables.set('datePassee', f(-3));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "0 - Connexion",
+      "item": [
+        {
+          "name": "Login entraîneur A (Toulouse)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"coach_tfc\", \"password\": \"motdepasse123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Rôle ENTRAINEUR\", () => { pm.expect(b.roles).to.include(\"ROLE_ENTRAINEUR\"); });",
+                  "pm.collectionVariables.set(\"tokenA\", b.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login entraîneur B (Lens)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"coach_lens\", \"password\": \"motdepasse123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Rôle ENTRAINEUR\", () => { pm.expect(b.roles).to.include(\"ROLE_ENTRAINEUR\"); });",
+                  "pm.collectionVariables.set(\"tokenB\", b.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login joueur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"joueur_demo\", \"password\": \"motdepasse123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Rôle JOUEUR\", () => { pm.expect(b.roles).to.include(\"ROLE_JOUEUR\"); });",
+                  "pm.collectionVariables.set(\"tokenJ\", b.token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 - Authentification",
+      "item": [
+        {
+          "name": "Sans token : /bonjour",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bonjour",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bonjour"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401\", () => pm.response.to.have.status(401));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : Authentification requise\", () => { pm.expect(corps).to.include(\"Authentification requise\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans token : /joueurs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401\", () => pm.response.to.have.status(401));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : Authentification requise\", () => { pm.expect(corps).to.include(\"Authentification requise\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans token : calendrier",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401\", () => pm.response.to.have.status(401));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : Authentification requise\", () => { pm.expect(corps).to.include(\"Authentification requise\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token invalide",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "abc.def.ghi",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401\", () => pm.response.to.have.status(401));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : Authentification requise\", () => { pm.expect(corps).to.include(\"Authentification requise\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Avec token : /bonjour",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bonjour",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bonjour"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mauvais mot de passe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"coach_tfc\", \"password\": \"mauvais-mot\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401\", () => pm.response.to.have.status(401));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : mot de passe incorrect\", () => { pm.expect(corps).to.include(\"mot de passe incorrect\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login incomplet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"coach_tfc\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : sont obligatoires\", () => { pm.expect(corps).to.include(\"sont obligatoires\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inscription entraîneur + équipe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"c{{suffixe}}\",\"password\":\"motdepasse123\",\"role\":\"ENTRAINEUR\",\"nomEquipe\":\"Eq {{suffixe}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"suffixe\", Date.now().toString().slice(-8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"equipeId créé\", () => { pm.expect(b.equipeId).to.be.a(\"number\"); });",
+                  "pm.test(\"Mot de passe jamais renvoyé\", () => { pm.expect(pm.response.text()).to.not.include(\"motdepasse123\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nom d'utilisateur déjà pris",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"c{{suffixe}}\",\"password\":\"motdepasse123\",\"role\":\"JOUEUR\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : déjà pris\", () => { pm.expect(corps).to.include(\"déjà pris\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nom d'équipe déjà pris",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"d{{suffixe}}\",\"password\":\"motdepasse123\",\"role\":\"ENTRAINEUR\",\"nomEquipe\":\"Toulouse FC\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : déjà pris\", () => { pm.expect(corps).to.include(\"déjà pris\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Entraîneur sans nomEquipe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"e{{suffixe}}\",\"password\":\"motdepasse123\",\"role\":\"ENTRAINEUR\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : nomEquipe\", () => { pm.expect(corps).to.include(\"nomEquipe\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rôle inconnu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"f{{suffixe}}\",\"password\":\"motdepasse123\",\"role\":\"ADMIN\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : JOUEUR ou ENTRAINEUR\", () => { pm.expect(corps).to.include(\"JOUEUR ou ENTRAINEUR\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mot de passe trop court",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"g{{suffixe}}\",\"password\":\"court\",\"role\":\"JOUEUR\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : entre 8 et 72\", () => { pm.expect(corps).to.include(\"entre 8 et 72\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inscription joueur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"j{{suffixe}}\",\"password\":\"motdepasse123\",\"role\":\"JOUEUR\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Pas d'équipe\", () => { pm.expect(b.equipeId).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 - Droits du joueur",
+      "item": [
+        {
+          "name": "Calendrier : toutes les équipes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Équipes 1 et 2\", () => { const ids = b.map(m => m.equipe.id); pm.expect(ids).to.include(1); pm.expect(ids).to.include(2); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calendrier filtré",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs?equipeId=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs"
+              ],
+              "query": [
+                {
+                  "key": "equipeId",
+                  "value": "2"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Équipe 2 seulement\", () => { pm.expect(b.every(m => m.equipe.id === 2)).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Détail d'un match",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "1"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Liste des équipes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/equipes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "equipes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Au moins 2\", () => { pm.expect(b.length).to.be.at.least(2); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Interdit : joueurs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : votre rôle ne permet pas\", () => { pm.expect(corps).to.include(\"votre rôle ne permet pas\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Interdit : créer un joueur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"X\", \"prenom\": \"X\", \"poste\": \"Milieu\", \"numero\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : votre rôle ne permet pas\", () => { pm.expect(corps).to.include(\"votre rôle ne permet pas\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Interdit : créer un match",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateMatch\": \"2030-01-01T15:00:00\", \"adversaire\": \"X\", \"lieu\": \"Domicile\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : votre rôle ne permet pas\", () => { pm.expect(corps).to.include(\"votre rôle ne permet pas\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Interdit : supprimer un match",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : votre rôle ne permet pas\", () => { pm.expect(corps).to.include(\"votre rôle ne permet pas\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Interdit : feuille de match",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/12/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "12",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : votre rôle ne permet pas\", () => { pm.expect(corps).to.include(\"votre rôle ne permet pas\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Interdit : commentaires",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/1/commentaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "1",
+                "commentaires"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : votre rôle ne permet pas\", () => { pm.expect(corps).to.include(\"votre rôle ne permet pas\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Interdit : statistiques équipe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/statistiques/matchs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statistiques",
+                "matchs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : votre rôle ne permet pas\", () => { pm.expect(corps).to.include(\"votre rôle ne permet pas\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Interdit : statistiques joueurs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/statistiques/joueurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statistiques",
+                "joueurs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenJ}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : votre rôle ne permet pas\", () => { pm.expect(corps).to.include(\"votre rôle ne permet pas\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 - Isolation entre équipes",
+      "item": [
+        {
+          "name": "A ne voit que ses joueurs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Équipe 1 seulement\", () => { pm.expect(b.length).to.be.at.least(19); pm.expect(b.every(j => j.equipe.id === 1)).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B ne voit que ses joueurs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"5 joueurs, équipe 2\", () => { pm.expect(b.length).to.eql(5); pm.expect(b.every(j => j.equipe.id === 2)).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B voit un match de A (calendrier)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "1"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B : lire un joueur de A",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "1"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : appartient à une autre équipe\", () => { pm.expect(corps).to.include(\"appartient à une autre équipe\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B : modifier un joueur de A",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "1"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"numero\": 50}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : appartient à une autre équipe\", () => { pm.expect(corps).to.include(\"appartient à une autre équipe\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B : supprimer un joueur de A",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "1"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : appartient à une autre équipe\", () => { pm.expect(corps).to.include(\"appartient à une autre équipe\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B : modifier un match de A",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/12",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "12"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"adversaire\": \"Piraté\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : appartient à une autre équipe\", () => { pm.expect(corps).to.include(\"appartient à une autre équipe\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B : résultat d'un match de A",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/11/resultat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "11",
+                "resultat"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"scoreEquipe\": 0, \"scoreAdversaire\": 9}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : appartient à une autre équipe\", () => { pm.expect(corps).to.include(\"appartient à une autre équipe\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B : supprimer un match de A",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/12",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "12"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : appartient à une autre équipe\", () => { pm.expect(corps).to.include(\"appartient à une autre équipe\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B : lire la feuille de A",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/12/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "12",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : appartient à une autre équipe\", () => { pm.expect(corps).to.include(\"appartient à une autre équipe\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B : écrire sur la feuille de A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"joueurId\": 20, \"poste\": \"Milieu\", \"titulaire\": true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : appartient à une autre équipe\", () => { pm.expect(corps).to.include(\"appartient à une autre équipe\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B : lire les commentaires de A",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/1/commentaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "1",
+                "commentaires"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : appartient à une autre équipe\", () => { pm.expect(corps).to.include(\"appartient à une autre équipe\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B : commenter un joueur de A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/1/commentaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "1",
+                "commentaires"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"texte\": \"x\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : appartient à une autre équipe\", () => { pm.expect(corps).to.include(\"appartient à une autre équipe\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A : aligner un joueur de B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"joueurId\": 20, \"poste\": \"Milieu\", \"titulaire\": true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : appartient à une autre équipe\", () => { pm.expect(corps).to.include(\"appartient à une autre équipe\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 - Joueurs",
+      "item": [
+        {
+          "name": "Créer un joueur (actif par défaut)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Scratch\", \"prenom\": \"Actif\", \"poste\": \"Milieu\", \"numero\": 90}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Actif, équipe 1\", () => { pm.expect(b.actif).to.eql(true); pm.expect(b.equipe.id).to.eql(1); });",
+                  "pm.collectionVariables.set(\"sj\", b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un joueur inactif",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Scratch\", \"prenom\": \"Inactif\", \"poste\": \"Milieu\", \"numero\": 90, \"actif\": false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Inactif\", () => { pm.expect(b.actif).to.eql(false); });",
+                  "pm.collectionVariables.set(\"si\", b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "id et équipe envoyés par le client ignorés",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Scratch\", \"prenom\": \"Actif\", \"poste\": \"Milieu\", \"numero\": 90, \"id\": 1, \"equipe\": {\"id\": 2}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Nouvel id, équipe 1\", () => { pm.expect(b.id).to.not.eql(1); pm.expect(b.equipe.id).to.eql(1); });",
+                  "pm.collectionVariables.set(\"sx\", b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sj}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sj}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"numero\": 92}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Numéro modifié\", () => { pm.expect(b.numero).to.eql(92); pm.expect(b.nom).to.eql(\"Scratch\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT complet",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sj}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sj}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Scratch\", \"prenom\": \"Actif\", \"poste\": \"Attaquant\", \"numero\": 90, \"actif\": true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT sans actif",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sj}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sj}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Scratch\", \"prenom\": \"Actif\", \"poste\": \"Milieu\", \"numero\": 90}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : manquants : actif\", () => { pm.expect(corps).to.include(\"manquants : actif\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT incomplet",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sj}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sj}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Seul\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : manquants : prenom, poste, numero, actif\", () => { pm.expect(corps).to.include(\"manquants : prenom, poste, numero, actif\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer un joueur déjà sélectionné",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "1"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : déjà participé\", () => { pm.expect(corps).to.include(\"déjà participé\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Joueur inexistant",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "9999"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : Joueur introuvable\", () => { pm.expect(corps).to.include(\"Joueur introuvable\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5 - Matchs",
+      "item": [
+        {
+          "name": "Match inexistant",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/9999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "9999"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : Match introuvable\", () => { pm.expect(corps).to.include(\"Match introuvable\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer sans date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"adversaire\": \"X\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : La date du match est obligatoire\", () => { pm.expect(corps).to.include(\"La date du match est obligatoire\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Match à venir avec score",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateMatch\": \"2030-01-01T15:00:00\", \"adversaire\": \"X\", \"lieu\": \"Domicile\", \"scoreEquipe\": 1, \"scoreAdversaire\": 0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : ne peut pas avoir de résultat\", () => { pm.expect(corps).to.include(\"ne peut pas avoir de résultat\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un match à venir",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateMatch\":\"{{dateFuture}}\",\"adversaire\":\"Équipe Test\",\"lieu\":\"Domicile\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Équipe 1\", () => { pm.expect(b.equipe.id).to.eql(1); });",
+                  "pm.collectionVariables.set(\"sm\", b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Date dans le passé",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/{{sm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "{{sm}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateMatch\":\"{{datePassee}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : dans le futur\", () => { pm.expect(corps).to.include(\"dans le futur\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/{{sm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "{{sm}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"adversaire\": \"Modifié\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT complet",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/{{sm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "{{sm}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateMatch\":\"{{dateFuture}}\",\"adversaire\":\"Équipe Test\",\"lieu\":\"Domicile\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT incomplet",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/{{sm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "{{sm}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateMatch\":\"{{dateFuture}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : manquants : adversaire, lieu\", () => { pm.expect(corps).to.include(\"manquants : adversaire, lieu\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Résultat d'un match à venir",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/{{sm}}/resultat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "{{sm}}",
+                "resultat"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"scoreEquipe\": 1, \"scoreAdversaire\": 0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : pas encore eu lieu\", () => { pm.expect(corps).to.include(\"pas encore eu lieu\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH d'un match joué",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "2"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"adversaire\": \"X\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : déjà eu lieu\", () => { pm.expect(corps).to.include(\"déjà eu lieu\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT d'un match joué",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "2"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dateMatch\":\"{{dateFuture}}\",\"adversaire\":\"Équipe Test\",\"lieu\":\"Domicile\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : déjà eu lieu\", () => { pm.expect(corps).to.include(\"déjà eu lieu\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE d'un match joué",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "2"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : déjà eu lieu\", () => { pm.expect(corps).to.include(\"déjà eu lieu\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Score négatif",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/11/resultat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "11",
+                "resultat"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"scoreEquipe\": -1, \"scoreAdversaire\": 0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : positifs ou nuls\", () => { pm.expect(corps).to.include(\"positifs ou nuls\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saisir un résultat",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/11/resultat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "11",
+                "resultat"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"scoreEquipe\": 2, \"scoreAdversaire\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajouter une feuille au match de test",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/{{sm}}/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "{{sm}}",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"joueurId\":{{sj}},\"poste\":\"Milieu\",\"titulaire\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer un match à venir AVEC feuille",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/{{sm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "{{sm}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Match supprimé",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/{{sm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "{{sm}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6 - Feuilles de match",
+      "item": [
+        {
+          "name": "Feuille complète : 11 + 7",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/12/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "12",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"11 titulaires, 7 remplaçants\", () => { pm.expect(b.filter(s => s.titulaire).length).to.eql(11); pm.expect(b.filter(s => !s.titulaire).length).to.eql(7); });",
+                  "pm.collectionVariables.set(\"stc\", b.find(s => s.titulaire).id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Feuille d'un match joué",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/2/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "2",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Feuille non vide\", () => { pm.expect(b.length).to.be.above(0); });",
+                  "pm.collectionVariables.set(\"sp\", b[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Feuille du match d'hier",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/11/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "11",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Feuille non vide\", () => { pm.expect(b.length).to.be.above(0); });",
+                  "pm.collectionVariables.set(\"sr\", b[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sélectionner un joueur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"joueurId\":{{sj}},\"poste\":\"Milieu\",\"titulaire\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set(\"ss\", b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deux fois le même",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"joueurId\":{{sj}},\"poste\":\"Milieu\",\"titulaire\":false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : déjà sur la feuille\", () => { pm.expect(corps).to.include(\"déjà sur la feuille\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Joueur inactif",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"joueurId\":{{si}},\"poste\":\"Milieu\",\"titulaire\":false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : joueurs actifs\", () => { pm.expect(corps).to.include(\"joueurs actifs\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Joueur inconnu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"joueurId\":9999,\"poste\":\"Milieu\",\"titulaire\":false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : Joueur introuvable\", () => { pm.expect(corps).to.include(\"Joueur introuvable\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Poste manquant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"joueurId\":{{sj}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : joueurId et poste sont obligatoires\", () => { pm.expect(corps).to.include(\"joueurId et poste sont obligatoires\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Changer le poste",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14/selections/{{ss}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14",
+                "selections",
+                "{{ss}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"poste\": \"Défenseur\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Toujours titulaire\", () => { pm.expect(b.titulaire).to.eql(true); pm.expect(b.poste).to.eql(\"Défenseur\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Passer remplaçant",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14/selections/{{ss}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14",
+                "selections",
+                "{{ss}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"poste\": \"Milieu\", \"titulaire\": false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Évaluer avant le match",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14/selections/{{ss}}/evaluation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14",
+                "selections",
+                "{{ss}}",
+                "evaluation"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"note\": 5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : avant que le match ait eu lieu\", () => { pm.expect(corps).to.include(\"avant que le match ait eu lieu\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sélection d'un autre match",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/13/selections/{{ss}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "13",
+                "selections",
+                "{{ss}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"poste\": \"X\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : introuvable pour ce match\", () => { pm.expect(corps).to.include(\"introuvable pour ce match\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retirer un joueur",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/14/selections/{{ss}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "14",
+                "selections",
+                "{{ss}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12e titulaire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/12/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "12",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"joueurId\":19,\"poste\":\"Milieu\",\"titulaire\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : titulaires requis\", () => { pm.expect(corps).to.include(\"titulaires requis\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8e remplaçant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/12/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "12",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"joueurId\":19,\"poste\":\"Milieu\",\"titulaire\":false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : maximum de remplaçants\", () => { pm.expect(corps).to.include(\"maximum de remplaçants\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Titulaire vers banc plein",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/12/selections/{{stc}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "12",
+                "selections",
+                "{{stc}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"titulaire\": false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : maximum de remplaçants\", () => { pm.expect(corps).to.include(\"maximum de remplaçants\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Match joué : ajouter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/2/selections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "2",
+                "selections"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"joueurId\":19,\"poste\":\"Milieu\",\"titulaire\":false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : ne peut plus être modifiée\", () => { pm.expect(corps).to.include(\"ne peut plus être modifiée\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Match joué : modifier",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/2/selections/{{sp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "2",
+                "selections",
+                "{{sp}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"poste\": \"X\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : ne peut plus être modifiée\", () => { pm.expect(corps).to.include(\"ne peut plus être modifiée\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Match joué : retirer",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/2/selections/{{sp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "2",
+                "selections",
+                "{{sp}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : ne peut plus être modifiée\", () => { pm.expect(corps).to.include(\"ne peut plus être modifiée\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Évaluer un match joué",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/11/selections/{{sr}}/evaluation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "11",
+                "selections",
+                "{{sr}}",
+                "evaluation"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"note\": 7}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Note hors limites",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/matchs/11/selections/{{sr}}/evaluation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "matchs",
+                "11",
+                "selections",
+                "{{sr}}",
+                "evaluation"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"note\": 11}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : entre 0 et 10\", () => { pm.expect(corps).to.include(\"entre 0 et 10\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7 - Commentaires",
+      "item": [
+        {
+          "name": "Ajouter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sj}}/commentaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sj}}",
+                "commentaires"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"texte\": \"Premier\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajouter un second",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sj}}/commentaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sj}}",
+                "commentaires"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"texte\": \"  Second  \"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Historique",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sj}}/commentaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sj}}",
+                "commentaires"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Récent en premier\", () => { pm.expect(b.map(c => c.texte)).to.eql([\"Second\",\"Premier\"]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actuel",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sj}}/commentaires/actuel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sj}}",
+                "commentaires",
+                "actuel"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Dernier ajouté\", () => { pm.expect(b.texte).to.eql(\"Second\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vide",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sj}}/commentaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sj}}",
+                "commentaires"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"texte\": \"  \"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : ne peut pas être vide\", () => { pm.expect(corps).to.include(\"ne peut pas être vide\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trop long",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sj}}/commentaires",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sj}}",
+                "commentaires"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"texte\":\"{{long}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"long\", \"x\".repeat(1001));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : 1000 caractères\", () => { pm.expect(corps).to.include(\"1000 caractères\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans commentaire",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/19/commentaires/actuel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "19",
+                "commentaires",
+                "actuel"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));",
+                  "const corps = (() => { try { return JSON.stringify(pm.response.json()); } catch (e) { return pm.response.text(); } })();",
+                  "pm.test(\"Message : aucun commentaire\", () => { pm.expect(corps).to.include(\"aucun commentaire\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8 - Statistiques",
+      "item": [
+        {
+          "name": "Équipe A",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/statistiques/matchs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statistiques",
+                "matchs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"11 matchs joués\", () => { pm.expect(b.matchsJoues).to.eql(11); });",
+                  "pm.test(\"V+N+D cohérent\", () => { pm.expect(b.victoires+b.nuls+b.defaites).to.eql(b.matchsAvecResultat); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Équipe B (isolée)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/statistiques/matchs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statistiques",
+                "matchs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"2 matchs, 1V 0N 1D\", () => { pm.expect([b.matchsJoues,b.victoires,b.nuls,b.defaites]).to.eql([2,1,0,1]); pm.expect(b.pourcentageVictoires).to.eql(50); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tableau joueurs A",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/statistiques/joueurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statistiques",
+                "joueurs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Aucun joueur de B\", () => { pm.expect(b.some(x => x.joueurId >= 20 && x.joueurId <= 24)).to.eql(false); });",
+                  "pm.test(\"Dønnum : jamais sélectionné\", () => { const r = b.find(x => x.joueurId === 19); pm.expect([r.titularisations,r.remplacements,r.moyenneEvaluations,r.pourcentageVictoires,r.selectionsConsecutives]).to.eql([0,0,null,null,0]); });",
+                  "pm.test(\"Gelabert : 10 titularisations, série 6\", () => { const r = b.find(x => x.joueurId === 13); pm.expect([r.titularisations,r.selectionsConsecutives]).to.eql([10,6]); });",
+                  "pm.test(\"Vainqueur : série en cours 0\", () => { const r = b.find(x => x.joueurId === 10); pm.expect([r.titularisations,r.selectionsConsecutives]).to.eql([9,0]); });",
+                  "pm.test(\"Statut inactif\", () => { const r = b.find(x => x.joueurId === Number(pm.collectionVariables.get(\"si\"))); pm.expect(r.statut).to.eql(\"Inactif\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tableau joueurs B",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/statistiques/joueurs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statistiques",
+                "joueurs"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"5 lignes\", () => { pm.expect(b.length).to.eql(5); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9 - Nettoyage",
+      "item": [
+        {
+          "name": "Supprimer le joueur de test sj",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sj}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sj}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer le joueur de test si",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{si}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{si}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer le joueur de test sx",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/joueurs/{{sx}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "joueurs",
+                "{{sx}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
